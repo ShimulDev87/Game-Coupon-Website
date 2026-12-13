@@ -52,7 +52,6 @@
 
             <button id="generateBtn" onclick="generateCoupon()">Generate Coupon Code</button>
 
-            <!-- ক্লায়েন্টের চাহিদা অনুযায়ী: জেনারেট বাটনের ঠিক নিচে ইনস্ট্যান্ট রিসেন্ট কুপন ও কপি বক্স -->
             <div id="instantResultContainer" class="instant-result-box" style="display: none;">
                 <div class="instant-info">
                     <span class="instant-label">Latest Generated Code:</span>
@@ -86,37 +85,71 @@
 
     </div>
 
-   <!-- === PROFESSIONAL PAYMENT & DEADLINE FLOATING WIDGET === -->
-<div id="project-status-widget">
-    <div class="status-header">
-        <span class="pulse-dot"></span> Project Milestone
-    </div>
-    
-    <div class="project-desc-row">
-        <span>Scope:</span> <strong>Admin Dashboard & 3 Games (Ludo, Carrom, 8BP)</strong>
+    <!-- === PROFESSIONAL PAYMENT & DEADLINE FLOATING WIDGETS === -->
+
+    <!-- ১. মেইন উইজেট: যা সবসময় ওপেন থাকবে (স্কোপ, বাজেট, অ্যাডভান্স, ডেডলাইন ও নোট) -->
+    <div id="project-status-widget">
+        <div class="status-header">
+            <span class="pulse-dot"></span> Project Status
+        </div>
+        
+        <div class="project-desc-row">
+            <span>Scope:</span> <strong>Admin Dashboard & 3 Games (Ludo, Carrom, 8BP)</strong>
+        </div>
+
+        <div class="status-content">
+            <div class="status-row">
+                <span>Total Budget:</span>
+                <strong>$900 USD <span class="budget-status-badge">(Due)</span></strong>
+            </div>
+            <div class="status-row">
+                <span>Advance Status:</span>
+                <strong class="paid-text">20,000 BDT (Paid)</strong>
+            </div>
+            <div class="status-row" style="margin-top: 2px;">
+                <span>Deadline:</span>
+                <strong id="countdown-timer" class="countdown-style">30 Dec 2026 | Calculating...</strong>
+            </div>
+        </div>
+
+        <div class="status-footer">
+            <small id="typing-note" class="typing-note">*Note: This status panel will vanish automatically after successful project submission and final payment clearance.</small>
+        </div>
     </div>
 
-    <div class="status-content">
-        <div class="status-row">
-            <span>Total Budget:</span>
-            <strong>$900 USD <span class="budget-status-badge">(Due)</span></strong>
+    <!-- ২. কলাপসিবল মাইলস্টোন উইজেট: যা ডিফল্ট বন্ধ থাকবে, ক্লিক করলে ওপেন হবে -->
+    <div id="project-milestone-widget">
+        <div class="milestone-toggle-header" onclick="toggleMilestonePanel()">
+            <div class="milestone-title-left">
+                <span class="milestone-dot"></span> 📌 Payment Milestones
+            </div>
+            <span id="milestone-arrow" class="arrow-icon">&#9660;</span>
         </div>
-        <div class="status-row">
-            <span>Advance Status:</span>
-            <strong class="blinking-text due-text">10,000 BDT (Due)</strong>
-        </div>
-        <div class="status-row">
-            <span>Deadline:</span>
-            <strong id="countdown-timer" class="countdown-style">30 Dec 2026 | Calculating...</strong>
+        
+        <div id="milestone-content-box" class="milestone-collapsed">
+            <div class="milestone-row"><span>• Milestone 1 (Ludo Game):</span> <strong>$260 USD</strong></div>
+            <div class="milestone-row"><span>• Milestone 2 (8 Ball Pool):</span> <strong>$260 USD</strong></div>
+            <div class="milestone-row"><span>• Final (Carrom + Source):</span> <strong>$300 USD</strong></div>
         </div>
     </div>
-
-    <div class="status-footer">
-        <small id="typing-note" class="typing-note">*Note: This status panel will vanish automatically after successful project submission and final payment clearance.</small>
-    </div>
-</div>
 
 <script>
+// মাইলস্টোন প্যানেল ওপেন/ক্লোজ (Collapse/Expand) করার ফাংশন
+function toggleMilestonePanel() {
+    const contentBox = document.getElementById("milestone-content-box");
+    const arrowIcon = document.getElementById("milestone-arrow");
+    
+    if (contentBox.classList.contains("milestone-collapsed")) {
+        contentBox.classList.remove("milestone-collapsed");
+        contentBox.classList.add("milestone-expanded");
+        arrowIcon.innerHTML = "&#9650;";
+    } else {
+        contentBox.classList.remove("milestone-expanded");
+        contentBox.classList.add("milestone-collapsed");
+        arrowIcon.innerHTML = "&#9660;";
+    }
+}
+
 // লাইভ কাউন্টডাউন টাইমার স্ক্রিপ্ট
 const deadlineDate = new Date("December 30, 2026 23:59:59").getTime();
 
@@ -164,73 +197,102 @@ setTimeout(typeWriter, 1000);
 </script>
 
 <style>
-/* ইনস্ট্যান্ট জেনারেটেড কুপন বক্স স্টাইল */
-.instant-result-box {
-    margin-top: 15px;
-    background: rgba(255, 165, 0, 0.1);
-    border: 1px dashed #ffa500;
-    padding: 12px 15px;
-    border-radius: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    animation: fadeIn 0.4s ease-in-out;
-}
-
-.instant-info {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.instant-label {
-    font-size: 11px;
-    color: #b3b3b3;
-}
-
-.instant-code {
-    font-size: 16px;
-    color: #00ffcc;
-    font-family: monospace;
-    letter-spacing: 1px;
-}
-
-.instant-copy-btn {
-    background-color: #ffa500;
-    color: #121212;
-    border: none;
-    padding: 8px 14px;
-    font-size: 12px;
-    font-weight: 600;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 0.3s;
-}
-
-.instant-copy-btn:hover {
-    background-color: #ff8c00;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-5px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Floating Widget Container (Right/Left Fixed) */
+/* ১. মেইন উইজেট (যা সবসময় ওপেন থাকবে) */
 #project-status-widget {
     position: fixed;
     bottom: 20px;
     right: 20px; 
-    width: 275px;
-    background: rgba(15, 12, 41, 0.95);
+    width: 280px;
+    background: rgba(15, 12, 41, 0.96);
     border: 1px solid rgba(255, 165, 0, 0.4);
     border-radius: 10px;
     padding: 12px;
     color: #fff;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     z-index: 99999;
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(10px);
+}
+
+/* ২. মাইলস্টোন উইজেট (যা ডিফল্ট কলাপস থাকবে এবং মেইন উইজেটের ঠিক উপরে ফিক্সড থাকবে) */
+#project-milestone-widget {
+    position: fixed;
+    bottom: 225px;
+    right: 20px; 
+    width: 280px;
+    background: rgba(15, 12, 41, 0.96);
+    border: 1px solid rgba(0, 255, 204, 0.4);
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    z-index: 99998;
+    backdrop-filter: blur(10px);
+}
+
+.milestone-toggle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    color: #00ffcc;
+    user-select: none;
+}
+
+.milestone-title-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.milestone-dot {
+    width: 6px;
+    height: 6px;
+    background-color: #00ffcc;
+    border-radius: 50%;
+    box-shadow: 0 0 6px #00ffcc;
+}
+
+.arrow-icon {
+    font-size: 10px;
+    color: #00ffcc;
+    transition: transform 0.3s;
+}
+
+.milestone-collapsed {
+    display: none;
+}
+
+.milestone-expanded {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 6px;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.milestone-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+}
+
+.milestone-row span {
+    color: #cccccc;
+}
+
+.milestone-row strong {
+    color: #00ffcc;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .status-header {
@@ -312,9 +374,9 @@ setTimeout(typeWriter, 1000);
     animation: blinkEffect 1s infinite alternate;
 }
 
-.blinking-text {
-    color: #ff4d4d;
-    animation: blinkEffect 1s infinite alternate;
+.paid-text {
+    color: #00ff88;
+    font-weight: 700;
 }
 
 @keyframes blinkEffect {
