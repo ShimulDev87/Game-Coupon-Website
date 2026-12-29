@@ -3,100 +3,210 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Game Coupon - Admin Dashboard</title>
+    <title>Game Coupon &amp; Support - Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <!-- Google Fonts (Poppins Font Linked) -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <!-- Admin Wrapper -->
-    <div class="admin-container">
-        
-        <!-- Header -->
+    <!-- Admin Login Gate -->
+    <div id="adminLoginGate" class="login-gate">
+        <div class="card login-card">
+            <h2>Admin Login</h2>
+            <p class="muted">Sign in with your authorized Firebase Admin account.</p>
+            <div class="form-group">
+                <label for="adminEmail">Email</label>
+                <input type="email" id="adminEmail" placeholder="admin@example.com">
+            </div>
+            <div class="form-group">
+                <label for="adminPassword">Password</label>
+                <input type="password" id="adminPassword" placeholder="••••••••">
+            </div>
+            <div class="login-actions">
+                <button id="adminLoginBtn" type="button" onclick="loginAdmin()">Sign In</button>
+                <button id="googleLoginBtn" type="button" class="secondary-btn" onclick="loginWithGoogle()">
+                    Sign in with Google
+                </button>
+            </div>
+            <p id="loginErrorText" class="error-text"></p>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="adminAppShell" class="admin-container" style="display:none;">
+
         <header class="admin-header">
-            <h1>Admin Dashboard</h1>
-            <p>Manage Game Coupons & Top-ups</p>
+            <div class="header-left">
+                <h1>Admin Dashboard</h1>
+                <p>Virtual Coins, User Lookup &amp; Support Notifications</p>
+            </div>
+            <div class="header-right">
+                <span id="adminSessionEmail" class="session-badge">Admin</span>
+                <button type="button" class="secondary-btn" onclick="logoutAdmin()">Sign Out</button>
+            </div>
         </header>
 
-        <!-- Analytics Dashboard Summary Cards -->
+        <!-- Sticky Top User ID Search Bar -->
+        <div class="topbar-search">
+            <input type="text" id="topSearchUserId" placeholder="Quick search by User ID (e.g. USR-748291)...">
+            <button type="button" onclick="quickSearchFromTopBar()">Search User</button>
+        </div>
+
         <div class="analytics-container">
             <div class="analytic-card">
                 <h3>Active Online Players</h3>
                 <p id="activePlayersText">0</p>
             </div>
             <div class="analytic-card">
-                <h3>Daily Cash / Coin Added</h3>
+                <h3>Daily Coins Added</h3>
                 <p id="dailyCoinsText">0 Coins</p>
             </div>
+            <div class="analytic-card">
+                <h3>Unread Notifications</h3>
+                <p id="unreadNotifCount">0</p>
+            </div>
         </div>
 
-        <!-- Generator Section -->
-        <div class="card generator-card">
-            <h2>Generate New Coupon</h2>
-            
-            <div class="form-group">
-                <label for="customerName">Customer Name:</label>
-                <input type="text" id="customerName" placeholder="e.g. Enter Name">
-            </div>
+        <!-- Mode Tabs -->
+        <div class="mode-tabs">
+            <button id="tabDirectBtn" type="button" onclick="switchAdminTab('direct')" class="tab-btn active-tab">
+                Direct Push (By User ID)
+            </button>
+            <button id="tabNotificationsBtn" type="button" onclick="switchAdminTab('notifications')" class="tab-btn">
+                Notifications <span id="tabNotifBadge" class="pill">0</span>
+            </button>
+            <button id="tabLegacyBtn" type="button" onclick="switchAdminTab('legacy')" class="tab-btn">
+                Legacy Coupon Codes
+            </button>
+        </div>
+
+        <!-- TAB 1: Direct Admin-to-User Push -->
+        <div id="tab-direct" class="card generator-card">
+            <h2>Direct Push Coins / Coupons</h2>
 
             <div class="form-group">
-                <label for="customerPhone">Phone / WhatsApp:</label>
-                <input type="text" id="customerPhone" placeholder="e.g. +44017XXXXXXXX">
-            </div>
-
-            <div class="form-group">
-                <label for="coinAmount">Coin Amount:</label>
-                <input type="number" id="coinAmount" placeholder="e.g. 1000" value="1000">
-            </div>
-
-            <button id="generateBtn" onclick="generateCoupon()">Generate Coupon Code</button>
-
-            <div id="instantResultContainer" class="instant-result-box" style="display: none;">
-                <div class="instant-info">
-                    <span class="instant-label">Latest Generated Code:</span>
-                    <strong id="instantCodeText" class="instant-code">---</strong>
+                <label for="searchUserIdInput">User ID:</label>
+                <div class="inline-row">
+                    <input type="text" id="searchUserIdInput" placeholder="e.g. USR-748291">
+                    <button type="button" onclick="searchUserById()">Search User</button>
                 </div>
-                <button id="instantCopyBtn" class="instant-copy-btn" onclick="copyInstantCode()">Copy Code</button>
             </div>
-        </div>
 
-        <!-- Coupons Table Section -->
-        <div class="card table-card">
-            <h2>Generated Coupons List</h2>
+            <div id="userPreviewBox" class="preview-box" style="display:none;">
+                <div><strong>Name:</strong> <span id="previewUserName">-</span></div>
+                <div><strong>User ID:</strong> <span id="previewUserId">-</span></div>
+                <div><strong>Phone:</strong> <span id="previewUserPhone">-</span></div>
+                <div><strong>Email:</strong> <span id="previewUserEmail">-</span></div>
+                <div><strong>Current Coins:</strong> <span id="previewUserCoins">0</span></div>
+                <div><strong>Status:</strong> <span id="previewUserStatus">-</span></div>
+            </div>
+
+            <div class="form-group">
+                <label for="directAmountInput">Coin / Coupon Amount:</label>
+                <input type="number" id="directAmountInput" placeholder="e.g. 100" value="100" min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="directLabelInput">Label / Note (Optional):</label>
+                <input type="text" id="directLabelInput" placeholder="e.g. Playtest Gift" value="Playtest Gift">
+            </div>
+
+            <button id="pushGrantBtn" type="button" onclick="pushDirectGrant()">Confirm &amp; Send Credit</button>
+            <p id="directPushStatus" class="status-msg"></p>
+
+            <h3 class="section-subtitle">Recent Direct Push History</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
                         <tr>
-                            <th>Coupon Code</th>
-                            <th>Customer Info</th>
-                            <th>Coins</th>
-                            <th>Created Date</th>
+                            <th>User ID</th>
+                            <th>Amount</th>
+                            <th>Label</th>
                             <th>Status</th>
-                            <th>Action</th>
+                            <th>Sent At</th>
                         </tr>
                     </thead>
-                    <tbody id="couponTableBody">
-                        <!-- Dynamic rows will load here -->
-                    </tbody>
+                    <tbody id="directGrantsTableBody"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- TAB 2: Notifications / Contact Us Inbox -->
+        <div id="tab-notifications" class="card" style="display:none;">
+            <div class="notif-header">
+                <h2>User Notifications &amp; Feedback</h2>
+                <select id="notifFilterSelect" onchange="renderNotificationsList()">
+                    <option value="all">All Messages</option>
+                    <option value="unread">Unread Only</option>
+                    <option value="read">Read Only</option>
+                </select>
+            </div>
+            <div id="notificationsContainer" class="notif-list"></div>
+        </div>
+
+        <!-- TAB 3: Legacy Coupon Generator & Table -->
+        <div id="tab-legacy" style="display:none;">
+            <div class="card generator-card">
+                <h2>Generate New Coupon</h2>
+
+                <div class="form-group">
+                    <label for="customerName">Player Name:</label>
+                    <input type="text" id="customerName" placeholder="e.g. Enter Name">
+                </div>
+
+                <div class="form-group">
+                    <label for="customerPhone">Phone / Contact (Optional):</label>
+                    <input type="text" id="customerPhone" placeholder="e.g. +88017XXXXXXXX">
+                </div>
+
+                <div class="form-group">
+                    <label for="coinAmount">Coin Amount:</label>
+                    <input type="number" id="coinAmount" placeholder="e.g. 1000" value="1000" min="1">
+                </div>
+
+                <button id="generateBtn" type="button" onclick="generateCoupon()">Generate Coupon Code</button>
+
+                <div id="instantResultContainer" class="instant-result-box" style="display: none;">
+                    <div class="instant-info">
+                        <span class="instant-label">Latest Generated Code:</span>
+                        <strong id="instantCodeText" class="instant-code">---</strong>
+                    </div>
+                    <button id="instantCopyBtn" type="button" class="instant-copy-btn" onclick="copyInstantCode()">Copy Code</button>
+                </div>
+            </div>
+
+            <div class="card table-card">
+                <h2>Generated Coupons List</h2>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Coupon Code</th>
+                                <th>Player Info</th>
+                                <th>Coins</th>
+                                <th>Created Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="couponTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
     </div>
 
-    <!-- === PROFESSIONAL PAYMENT & DEADLINE FLOATING WIDGETS === -->
-
-    <!-- ১. মেইন উইজেট: যা সবসময় ওপেন থাকবে (স্কোপ, বাজেট, অ্যাডভান্স, ডেডলাইন ও নোট) -->
+    <!-- Floating Project Status & Milestone Widgets -->
     <div id="project-status-widget">
         <div class="status-header">
             <span class="pulse-dot"></span> Project Status
         </div>
-        
         <div class="project-desc-row">
-            <span>Scope:</span> <strong>Admin Dashboard & 3 Games (Ludo, Carrom, 8BP)</strong>
+            <span>Scope:</span> <strong>Admin Dashboard &amp; Games (Virtual Economy Only)</strong>
         </div>
-
         <div class="status-content">
             <div class="status-row">
                 <span>Total Budget:</span>
@@ -106,26 +216,23 @@
                 <span>Advance Status:</span>
                 <strong class="paid-text">20,000 BDT (Paid)</strong>
             </div>
-            <div class="status-row" style="margin-top: 2px;">
+            <div class="status-row">
                 <span>Deadline:</span>
                 <strong id="countdown-timer" class="countdown-style">30 Dec 2026 | Calculating...</strong>
             </div>
         </div>
-
         <div class="status-footer">
-            <small id="typing-note" class="typing-note">*Note: This status panel will vanish automatically after successful project submission and final payment clearance.</small>
+            <small id="typing-note" class="typing-note">*Note: Internal handover tracker.</small>
         </div>
     </div>
 
-    <!-- ২. কলাপসিবল মাইলস্টোন উইজেট: যা ডিফল্ট বন্ধ থাকবে, ক্লিক করলে ওপেন হবে -->
     <div id="project-milestone-widget">
         <div class="milestone-toggle-header" onclick="toggleMilestonePanel()">
             <div class="milestone-title-left">
-                <span class="milestone-dot"></span> 📌 Payment Milestones
+                <span class="milestone-dot"></span> Payment Milestones
             </div>
             <span id="milestone-arrow" class="arrow-icon">&#9660;</span>
         </div>
-        
         <div id="milestone-content-box" class="milestone-collapsed">
             <div class="milestone-row"><span>• Milestone 1 (Ludo Game):</span> <strong>$260 USD</strong></div>
             <div class="milestone-row"><span>• Milestone 2 (8 Ball Pool):</span> <strong>$260 USD</strong></div>
@@ -133,275 +240,6 @@
         </div>
     </div>
 
-<script>
-// মাইলস্টোন প্যানেল ওপেন/ক্লোজ (Collapse/Expand) করার ফাংশন
-function toggleMilestonePanel() {
-    const contentBox = document.getElementById("milestone-content-box");
-    const arrowIcon = document.getElementById("milestone-arrow");
-    
-    if (contentBox.classList.contains("milestone-collapsed")) {
-        contentBox.classList.remove("milestone-collapsed");
-        contentBox.classList.add("milestone-expanded");
-        arrowIcon.innerHTML = "&#9650;";
-    } else {
-        contentBox.classList.remove("milestone-expanded");
-        contentBox.classList.add("milestone-collapsed");
-        arrowIcon.innerHTML = "&#9660;";
-    }
-}
-
-// লাইভ কাউন্টডাউন টাইমার স্ক্রিপ্ট
-const deadlineDate = new Date("December 30, 2026 23:59:59").getTime();
-
-const timerInterval = setInterval(function() {
-    const now = new Date().getTime();
-    const distance = deadlineDate - now;
-
-    if (distance < 0) {
-        document.getElementById("countdown-timer").innerHTML = "30 Dec 2026 - DEADLINE REACHED";
-        clearInterval(timerInterval);
-        return;
-    }
-
-    const days = Math.floor(distance / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-
-    document.getElementById("countdown-timer").innerHTML = `30 Dec 2026 | ${days}d ${hours}h ${minutes}m ${seconds}s`;
-}, 1000);
-
-// টাইপিং ইফেক্ট এবং লুপ লজিক
-const noteText = "*Note: This status panel will vanish automatically after successful project submission and final payment clearance.";
-const typingElement = document.getElementById("typing-note");
-let charIndex = 0;
-
-function typeWriter() {
-    if (charIndex <= noteText.length) {
-        typingElement.innerHTML = noteText.substring(0, charIndex);
-        charIndex++;
-        setTimeout(typeWriter, 25); 
-    } else {
-        typingElement.style.color = "#ffcc00"; 
-        setTimeout(resetAndRestart, 60000); 
-    }
-}
-
-function resetAndRestart() {
-    typingElement.style.color = "rgba(255, 255, 255, 0.25)"; 
-    charIndex = 0;
-    setTimeout(typeWriter, 500);
-}
-
-setTimeout(typeWriter, 1000);
-</script>
-
-<style>
-/* ১. মেইন উইজেট (যা সবসময় ওপেন থাকবে) */
-#project-status-widget {
-    position: fixed;
-    bottom: 20px;
-    right: 20px; 
-    width: 280px;
-    background: rgba(15, 12, 41, 0.96);
-    border: 1px solid rgba(255, 165, 0, 0.4);
-    border-radius: 10px;
-    padding: 12px;
-    color: #fff;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    z-index: 99999;
-    backdrop-filter: blur(10px);
-}
-
-/* ২. মাইলস্টোন উইজেট (যা ডিফল্ট কলাপস থাকবে এবং মেইন উইজেটের ঠিক উপরে ফিক্সড থাকবে) */
-#project-milestone-widget {
-    position: fixed;
-    bottom: 225px;
-    right: 20px; 
-    width: 280px;
-    background: rgba(15, 12, 41, 0.96);
-    border: 1px solid rgba(0, 255, 204, 0.4);
-    border-radius: 10px;
-    padding: 8px 12px;
-    color: #fff;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    z-index: 99998;
-    backdrop-filter: blur(10px);
-}
-
-.milestone-toggle-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: bold;
-    color: #00ffcc;
-    user-select: none;
-}
-
-.milestone-title-left {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.milestone-dot {
-    width: 6px;
-    height: 6px;
-    background-color: #00ffcc;
-    border-radius: 50%;
-    box-shadow: 0 0 6px #00ffcc;
-}
-
-.arrow-icon {
-    font-size: 10px;
-    color: #00ffcc;
-    transition: transform 0.3s;
-}
-
-.milestone-collapsed {
-    display: none;
-}
-
-.milestone-expanded {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 6px;
-    animation: fadeIn 0.3s ease-in-out;
-}
-
-.milestone-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-}
-
-.milestone-row span {
-    color: #cccccc;
-}
-
-.milestone-row strong {
-    color: #00ffcc;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-5px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.status-header {
-    font-size: 13px;
-    font-weight: bold;
-    color: #ffa500;
-    margin-bottom: 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 5px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.pulse-dot {
-    width: 7px;
-    height: 7px;
-    background-color: #ff4d4d;
-    border-radius: 50%;
-    box-shadow: 0 0 0 rgba(255, 77, 77, 0.4);
-    animation: pulse 1.5s infinite;
-}
-
-@keyframes pulse {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 77, 77, 0.7); }
-    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(255, 77, 77, 0); }
-    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 77, 77, 0); }
-}
-
-.project-desc-row {
-    font-size: 10px;
-    color: #d1d5db;
-    background: rgba(255, 255, 255, 0.05);
-    padding: 5px 6px;
-    border-radius: 5px;
-    margin-bottom: 8px;
-    line-height: 1.2;
-    border-left: 2px solid #ffa500;
-}
-
-.project-desc-row span {
-    color: #9ca3af;
-    font-weight: 500;
-}
-
-.project-desc-row strong {
-    color: #ffffff;
-    font-weight: 600;
-}
-
-.status-content {
-    font-size: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.status-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.status-row span {
-    color: #b3b3b3;
-}
-
-.countdown-style {
-    font-size: 10px;
-    color: #00ffcc;
-    font-family: monospace;
-}
-
-.budget-status-badge {
-    color: #ff4d4d;
-    font-size: 10px;
-    font-weight: 700;
-    margin-left: 3px;
-    animation: blinkEffect 1s infinite alternate;
-}
-
-.paid-text {
-    color: #00ff88;
-    font-weight: 700;
-}
-
-@keyframes blinkEffect {
-    0% { opacity: 1; }
-    100% { opacity: 0.3; }
-}
-
-.status-footer {
-    margin-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 5px;
-    min-height: 22px;
-}
-
-.typing-note {
-    font-size: 9px;
-    color: rgba(255, 255, 255, 0.25);
-    letter-spacing: 0.2px;
-    transition: color 0.5s ease;
-    display: block;
-    line-height: 1.2;
-}
-</style>
-
-    <!-- Firebase App & Custom Script -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
