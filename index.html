@@ -6,7 +6,7 @@
     <title>Game Coupon &amp; Support - Admin Dashboard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -74,6 +74,9 @@
             <button id="tabDirectBtn" type="button" onclick="switchAdminTab('direct')" class="tab-btn active-tab">
                 Direct Push (By User ID)
             </button>
+            <button id="tabConfigBtn" type="button" onclick="switchAdminTab('config')" class="tab-btn">
+                Game Config
+            </button>
             <button id="tabNotificationsBtn" type="button" onclick="switchAdminTab('notifications')" class="tab-btn">
                 Notifications <span id="tabNotifBadge" class="pill">0</span>
             </button>
@@ -133,7 +136,71 @@
             </div>
         </div>
 
-        <!-- TAB 2: Notifications / Contact Us Inbox -->
+        <!-- TAB 2: Multi-Game Entry & Prize Config -->
+        <div id="tab-config" class="card generator-card" style="display:none;">
+            <h2>Game Prizes &amp; Entry Config</h2>
+            <p class="muted">Select a game to update <code>game_config/{gameKey}</code> in Firestore for live app sync.</p>
+
+            <div class="form-group">
+                <label for="cfgGameSelect">Select Game:</label>
+                <select id="cfgGameSelect" onchange="loadGameConfig()">
+                    <option value="ludo">Ludo</option>
+                    <option value="pool">8 Ball Pool</option>
+                    <option value="carrom">Carrom</option>
+                    <option value="chess">Chess</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="cfgEntryFee">Entry Fee (Coins):</label>
+                <input type="number" id="cfgEntryFee" value="50" min="0" step="1">
+            </div>
+
+            <div class="form-group">
+                <label for="cfgUseFixedPrizes">
+                    <input type="checkbox" id="cfgUseFixedPrizes" onchange="toggleFixedPrizeFields()">
+                    Use Fixed Prize Values (otherwise calculate by multipliers)
+                </label>
+            </div>
+
+            <div id="multiplierFields">
+                <div class="form-group">
+                    <label for="cfgMult2PFirst">2P First Prize Multiplier:</label>
+                    <input type="number" id="cfgMult2PFirst" value="1.9" min="0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="cfgMult4PFirst">4P First Prize Multiplier:</label>
+                    <input type="number" id="cfgMult4PFirst" value="2.8" min="0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="cfgMult4PSecond">4P Second Prize Multiplier:</label>
+                    <input type="number" id="cfgMult4PSecond" value="1.0" min="0" step="0.1">
+                </div>
+            </div>
+
+            <div id="fixedPrizeFields" style="display:none;">
+                <div class="form-group">
+                    <label for="cfgFixed2PFirst">Fixed 2P 1st Prize:</label>
+                    <input type="number" id="cfgFixed2PFirst" value="95" min="0" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="cfgFixed4PFirst">Fixed 4P 1st Prize:</label>
+                    <input type="number" id="cfgFixed4PFirst" value="140" min="0" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="cfgFixed4PSecond">Fixed 4P 2nd Prize:</label>
+                    <input type="number" id="cfgFixed4PSecond" value="50" min="0" step="1">
+                </div>
+            </div>
+
+            <div class="inline-row">
+                <button type="button" onclick="loadGameConfig()">Reload Config</button>
+                <button id="saveConfigBtn" type="button" onclick="saveGameConfig()">Save &amp; Push Config</button>
+            </div>
+            <p id="configStatusText" class="status-msg"></p>
+        </div>
+
+        <!-- TAB 3: Notifications / Contact Us Inbox -->
         <div id="tab-notifications" class="card" style="display:none;">
             <div class="notif-header">
                 <h2>User Notifications &amp; Feedback</h2>
@@ -146,7 +213,7 @@
             <div id="notificationsContainer" class="notif-list"></div>
         </div>
 
-        <!-- TAB 3: Legacy Coupon Generator & Table -->
+        <!-- TAB 4: Legacy Coupon Generator & Table -->
         <div id="tab-legacy" style="display:none;">
             <div class="card generator-card">
                 <h2>Generate New Coupon</h2>

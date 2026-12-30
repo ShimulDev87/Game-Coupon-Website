@@ -18,6 +18,7 @@ const ALLOWED_ADMIN_EMAILS = [
 ];
 
 const FEEDBACK_COLLECTION = "user_feedback";
+const GAME_CONFIG_COLLECTION = "game_config";
 
 let currentActiveCouponCode = "";
 let verifiedTargetUserId = "";
@@ -131,16 +132,19 @@ auth.onAuthStateChanged(async (user) => {
     listenDirectGrants();
     listenNotifications();
     fetchActivePlayersCount();
+    loadGameConfig();
 });
 
 function switchAdminTab(tab) {
     const tabs = {
         direct: document.getElementById("tab-direct"),
+        config: document.getElementById("tab-config"),
         notifications: document.getElementById("tab-notifications"),
         legacy: document.getElementById("tab-legacy")
     };
     const btns = {
         direct: document.getElementById("tabDirectBtn"),
+        config: document.getElementById("tabConfigBtn"),
         notifications: document.getElementById("tabNotificationsBtn"),
         legacy: document.getElementById("tabLegacyBtn")
     };
@@ -149,6 +153,120 @@ function switchAdminTab(tab) {
         if (tabs[key]) tabs[key].style.display = key === tab ? "block" : "none";
         if (btns[key]) btns[key].classList.toggle("active-tab", key === tab);
     });
+
+    if (tab === "config") {
+        loadGameConfig();
+    }
+}
+
+function getSelectedGameKey() {
+    const el = document.getElementById("cfgGameSelect");
+    return el ? el.value : "ludo";
+}
+
+function toggleFixedPrizeFields() {
+    const checkbox = document.getElementById("cfgUseFixedPrizes");
+    const fixedWrap = document.getElementById("fixedPrizeFields");
+    const multWrap = document.getElementById("multiplierFields");
+    if (!checkbox || !fixedWrap || !multWrap) return;
+
+    const useFixed = checkbox.checked;
+    fixedWrap.style.display = useFixed ? "block" : "none";
+    multWrap.style.display = useFixed ? "none" : "block";
+}
+
+async function loadGameConfig() {
+    const gameKey = getSelectedGameKey();
+    const statusEl = document.getElementById("configStatusText");
+    if (statusEl) {
+        statusEl.style.color = "#ffcc00";
+        statusEl.innerText = `Loading ${gameKey} config...`;
+    }
+
+    try {
+        const doc = await db.collection(GAME_CONFIG_COLLECTION).doc(gameKey).get();
+
+        if (!doc.exists) {
+            if (statusEl) {
+                statusEl.style.color = "#ffcc00";
+                statusEl.innerText = `No saved config yet for "${gameKey}". Defaults shown—click Save to create.`;
+            }
+            toggleFixedPrizeFields();
+            return;
+        }
+
+        const d = doc.data();
+        const feeEl = document.getElementById("cfgEntryFee");
+        const fixedCheckEl = document.getElementById("cfgUseFixedPrizes");
+        const m2El = document.getElementById("cfgMult2PFirst");
+        const m4_1El = document.getElementById("cfgMult4PFirst");
+        const m4_2El = document.getElementById("cfgMult4PSecond");
+        const f2El = document.getElementById("cfgFixed2PFirst");
+        const f4_1El = document.getElementById("cfgFixed4PFirst");
+        const f4_2El = document.getElementById("cfgFixed4PSecond");
+
+        if (feeEl) feeEl.value = d.entry_fee ?? 50;
+        if (fixedCheckEl) fixedCheckEl.checked = Boolean(d.use_fixed_prizes);
+        if (m2El) m2El.value = d.two_p_first_multiplier ?? 1.9;
+        if (m4_1El) m4_1El.value = d.four_p_first_multiplier ?? 2.8;
+        if (m4_2El) m4_2El.value = d.four_p_second_multiplier ?? 1.0;
+        if (f2El) f2El.value = d.fixed_first_prize_2p ?? 95;
+        if (f4_1El) f4_1El.value = d.fixed_first_prize_4p ?? 140;
+        if (f4_2El) f4_2El.value = d.fixed_second_prize_4p ?? 50;
+
+        toggleFixedPrizeFields();
+        if (statusEl) {
+            statusEl.style.color = "#00ff88";
+            statusEl.innerText = `Loaded live config for "${gameKey}".`;
+        }
+    } catch (err) {
+        console.error("Failed to load game config:", err);
+        if (statusEl) {
+            statusEl.style.color = "#ff4d4d";
+            statusEl.innerText = "Error loading config: " + err.message;
+        }
+    }
+}
+
+async function saveGameConfig() {
+    const gameKey = getSelectedGameKey();
+    const btn = document.getElementById("saveConfigBtn");
+    const statusEl = document.getElementById("configStatusText");
+    const adminEmail = auth.currentUser ? auth.currentUser.email : "admin";
+
+    const payload = {
+        game: gameKey,
+        entry_fee: Number(document.getElementById("cfgEntryFee")?.value || 0),
+        use_fixed_prizes: Boolean(document.getElementById("cfgUseFixedPrizes")?.checked),
+        two_p_first_multiplier: Number(document.getElementById("cfgMult2PFirst")?.value || 0),
+        four_p_first_multiplier: Number(document.getElementById("cfgMult4PFirst")?.value || 0),
+        four_p_second_multiplier: Number(document.getElementById("cfgMult4PSecond")?.value || 0),
+        fixed_first_prize_2p: Number(document.getElementById("cfgFixed2PFirst")?.value || 0),
+        fixed_first_prize_4p: Number(document.getElementById("cfgFixed4PFirst")?.value || 0),
+        fixed_second_prize_4p: Number(document.getElementById("cfgFixed4PSecond")?.value || 0),
+        updated_by: adminEmail,
+        updated_at: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    if (btn) btn.disabled = true;
+    try {
+        await db.collection(GAME_CONFIG_COLLECTION)
+            .doc(gameKey)
+            .set(payload, { merge: true });
+
+        if (statusEl) {
+            statusEl.style.color = "#00ff88";
+            statusEl.innerText = `Saved & pushed live config for "${gameKey}"!`;
+        }
+    } catch (err) {
+        console.error("Failed to save game config:", err);
+        if (statusEl) {
+            statusEl.style.color = "#ff4d4d";
+            statusEl.innerText = "Save failed: " + err.message;
+        }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 function quickSearchFromTopBar() {
